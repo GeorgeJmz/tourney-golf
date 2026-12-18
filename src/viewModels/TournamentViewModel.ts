@@ -682,6 +682,48 @@ class TournamentViewModel {
     });
   }
 
+  /**
+   * Removes the entry of a deleted score from the player's per-round arrays
+   * (points, gross, net, date, ...). Standings are calculated from these
+   * arrays, so leaving the entry behind keeps counting the deleted card.
+   */
+  async removeScoreFromPlayer(
+    tournamentId: string,
+    playerEmail: string,
+    scoreId: string
+  ): Promise<void> {
+    if (!tournamentId || !playerEmail || !scoreId) {
+      return;
+    }
+    const players = (await getPlayersByTournamentId(tournamentId)) || [];
+    const player = players.find(
+      (p) => p.email?.toLowerCase() === playerEmail.toLowerCase()
+    );
+    const index = player?.scoreId?.findIndex((s) => s === scoreId) ?? -1;
+    if (!player || index < 0) {
+      return;
+    }
+    const scoresCount = player.scoreId.length;
+    const removeAt = <T,>(list?: Array<T>): Array<T> | undefined =>
+      Array.isArray(list) && list.length === scoresCount
+        ? list.filter((_, i) => i !== index)
+        : list;
+
+    const newPlayer: ITournamentPlayer = {
+      ...player,
+      opponent: removeAt(player.opponent) || [],
+      pointsMatch: removeAt(player.pointsMatch) || [],
+      pointsStroke: removeAt(player.pointsStroke) || [],
+      pointsTeam: removeAt(player.pointsTeam) || [],
+      gross: removeAt(player.gross) || [],
+      handicap: removeAt(player.handicap) || [],
+      net: removeAt(player.net) || [],
+      scoreId: player.scoreId.filter((_, i) => i !== index),
+      ...(player.date ? { date: removeAt(player.date) } : {}),
+    };
+    await updatePlayerAllFields(newPlayer);
+  }
+
   async deleteRound(matchId: string, playerId: string): Promise<void> {
     const displayLoading = getMessages(Messages.LOADING);
     const cuToast = toast.loading(displayLoading);
@@ -691,8 +733,12 @@ class TournamentViewModel {
       (m) => m.idPlayer === playerId
     );
 
-    const scoreID = playerIndexToRemove
-      ? match?.scoresId[playerIndexToRemove]
+    // findIndex returns 0 for the first player, so check for -1/undefined
+    // explicitly instead of relying on truthiness.
+    const hasPlayer =
+      playerIndexToRemove !== undefined && playerIndexToRemove >= 0;
+    const scoreID = hasPlayer
+      ? match?.scoresId[playerIndexToRemove] || ""
       : "";
     const newMatch = {
       ...match,
@@ -700,6 +746,11 @@ class TournamentViewModel {
       scoresId: match?.scoresId.filter((s, i) => i !== playerIndexToRemove),
     };
     if (scoreID && scoreID !== "") {
+      await this.removeScoreFromPlayer(
+        match?.tournamentId || "",
+        playerId,
+        scoreID
+      );
       await deleteScore(scoreID);
     }
     if (matchId && newMatch) {
@@ -727,8 +778,12 @@ class TournamentViewModel {
       (m) => m.idPlayer === playerId
     );
 
-    const scoreID = playerIndexToRemove
-      ? match?.scoresId[playerIndexToRemove]
+    // findIndex returns 0 for the first player, so check for -1/undefined
+    // explicitly instead of relying on truthiness.
+    const hasPlayer =
+      playerIndexToRemove !== undefined && playerIndexToRemove >= 0;
+    const scoreID = hasPlayer
+      ? match?.scoresId[playerIndexToRemove] || ""
       : "";
     const newMatch = {
       ...match,
@@ -739,6 +794,11 @@ class TournamentViewModel {
     console.log(scoreID, "scoreID");
 
     if (scoreID && scoreID !== "") {
+      await this.removeScoreFromPlayer(
+        match?.tournamentId || "",
+        playerId,
+        scoreID
+      );
       await deleteScore(scoreID);
     }
     if (matchId && newMatch) {
