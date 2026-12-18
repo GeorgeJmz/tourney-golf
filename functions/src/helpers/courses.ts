@@ -33,6 +33,19 @@ export interface ICoursesDetail {
 export const getCourses = (): GolfCoursesResponse => ({
   courses: [
     {
+      id: "AdmiralBakerNorth",
+      name: "Admiral Baker North",
+      address: "",
+      distance: "",
+      teeBoxes: [
+        {
+          id: "BlueAdmiralBakerNorth",
+          color: "Blue",
+          length: "6869",
+        },
+      ],
+    },
+    {
       id: "AndalusiaCountryClub",
       name: "Andalusia Country Club",
       address: "",
@@ -740,6 +753,17 @@ export const getCourses = (): GolfCoursesResponse => ({
 
 export const getCourseDetail = (id: string): ICourseDetail => {
   const details: ICoursesDetail = {
+    BlueAdmiralBakerNorth: {
+      distance: [
+        507, 338, 408, 405, 360, 556, 195, 403, 199, 318, 426, 436, 441, 186,
+        522, 380, 227, 562,
+      ],
+      hcp: [17, 5, 13, 3, 15, 7, 9, 1, 11, 18, 8, 4, 2, 14, 16, 6, 12, 10],
+      par: [5, 4, 4, 4, 4, 5, 3, 4, 3, 4, 4, 4, 4, 3, 5, 4, 3, 5],
+      in: [3498, 36],
+      out: [3371, 36],
+      total: [6869, 72],
+    },
     BonitaGolfCourseBlack: {
       distance: [
         418, 425, 502, 306, 402, 190, 332, 287, 171, 344, 202, 521, 365, 329,
